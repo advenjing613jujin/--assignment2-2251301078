@@ -1,0 +1,59 @@
+/* ================================================
+   Text Overflow Fix Styles
+   ================================================ */
+
+/* Ensure all text containers have proper spacing */
+.card-content {
+  padding: 24px;
+  box-sizing: border-box;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+/* Fix for statistical numbers and large text */
+.stat-number {
+  font-variant-numeric: tabular-nums;
+  min-width: fit-content;
+  display: block;
+}
+
+/* Prevent text overflow in all cards */
+.glass-card,
+.glass-panel,
+.glass-subtle {
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  line-height: 1.5;
+}
+
+/* Ensure headlines don't get cut off */
+h1, h2, h3, h4, h5, h6 {
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+/* News and timeline content fixes */
+.news-headline,
+.timeline-title,
+.event-description {
+  word-break: break-word;
+  overflow-wrap: break-word;
+  line-height: 1.5;
+}
+
+/* Long text handling */
+.text-break {
+  word-wrap: break-word;
+  word-break: break-word;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+/* Ensure numbers don't overflow their containers */
+.stat-value,
+.population-value,
+.gdp-value {
+  display: inline-block;
+  min-width: fit-content;
+}

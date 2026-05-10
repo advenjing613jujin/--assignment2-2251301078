@@ -1,0 +1,240 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User model for anonymous authentication
+model User {
+  id          String   @id @default(cuid())
+  anonymousId String   @unique // Random anonymous identifier
+  handle      String?  // User's chosen anonymous handle
+  avatar      String?  // Avatar URL
+  level       Int      @default(1) // User level for permissions
+  banned      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  discussions Discussion[] @relation("DiscussionAuthor")
+  replies     Reply[]       @relation("ReplyAuthor")
+  reactions   Reaction[]
+
+  @@map("users")
+}
+
+// Country information
+model Country {
+  id             String   @id @default(cuid())
+  name           String   @unique
+  code           String   @unique // ISO 3166-1 alpha-2
+  capital        String?
+  region         String   // East Asia, Southeast Asia, South Asia, Oceania, etc.
+  subregion      String?
+  population     Int?
+  area           Float?   // in km²
+  government     String?
+  leader         String?
+  flag           String?  // Flag emoji or URL
+  mapPosition    Json     // GeoJSON for map positioning
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  elections      Election[]
+  news           News[]
+  discussions    Discussion[] @relation("DiscussionCountry")
+  timelineEvents TimelineEvent[]
+
+  @@map("countries")
+}
+
+// Election data
+model Election {
+  id            String   @id @default(cuid())
+  title         String
+  description   String?
+  countryId     String
+  country       Country  @relation(fields: [countryId], references: [id])
+
+  // Election details
+  type          ElectionType
+  date          DateTime
+  status        ElectionStatus
+  turnout       Float?   // Percentage
+  results       Json?    // Election results
+  candidates    Json?    // Candidate information
+
+  // Metadata
+  sources       String[] // Array of source URLs
+  verified      Boolean  @default(false)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("elections")
+}
+
+// News aggregation
+model News {
+  id          String   @id @default(cuid())
+  title       String
+  summary     String?
+  content     String?  // Truncated content
+  url         String   @unique
+  source      String   // News source name
+  author      String?
+  publishedAt DateTime?
+  imageUrl    String?
+
+  // Categorization
+  countryId   String?
+  country     Country? @relation(fields: [countryId], references: [id])
+  tags        String[]
+
+  // Importance scoring
+  importance  Int      @default(0) // 1-10 scale
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("news")
+}
+
+// Discussion system
+model Discussion {
+  id        String   @id @default(cuid())
+  title     String
+  content   String
+  anonymousId String?
+  userId    String?
+  user      User?    @relation("DiscussionAuthor", fields: [userId], references: [id])
+  countryId String?
+  country   Country? @relation("DiscussionCountry", fields: [countryId], references: [id])
+
+  // Metadata
+  pinned    Boolean  @default(false)
+  locked    Boolean  @default(false)
+  views     Int      @default(0)
+  replyCount Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  replies Reply[] @relation("DiscussionReplies")
+
+  @@map("discussions")
+}
+
+model Reply {
+  id           String   @id @default(cuid())
+  content      String
+  anonymousId  String?
+  userId       String?
+  user         User?    @relation("ReplyAuthor", fields: [userId], references: [id])
+  discussionId String
+  discussion   Discussion @relation("DiscussionReplies", fields: [discussionId], references: [id])
+
+  // Metadata
+  replyCount   Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  reactions Reaction[]
+
+  @@map("replies")
+}
+
+// Reactions/likes
+model Reaction {
+  id           String   @id @default(cuid())
+  type         ReactionType
+  anonymousId  String?
+  userId       String?
+  user         User?    @relation(fields: [userId], references: [id])
+
+  targetId     String   // ID of discussion or reply
+  target       String   // "discussion" or "reply"
+
+  createdAt    DateTime @default(now())
+
+  @@unique([userId, targetId, target])
+  @@map("reactions")
+}
+
+// Timeline events
+model TimelineEvent {
+  id        String   @id @default(cuid())
+  title     String
+  description String?
+
+  // Event details
+  eventType TimelineEventType
+  date      DateTime
+
+  // Location
+  countryId String?
+  country   Country? @relation(fields: [countryId], references: [id])
+  location  String?
+
+  // Importance
+  priority  Int      @default(5) // 1-10 scale
+
+  // Metadata
+  sources   String[]
+  verified  Boolean  @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("timeline_events")
+}
+
+// Enums
+enum ElectionType {
+  PRESIDENTIAL
+  PARLIAMENTARY
+  LEGISLATIVE
+  REGIONAL
+  LOCAL
+  REFERENDUM
+}
+
+enum ElectionStatus {
+  UPCOMING
+  ONGOING
+  COMPLETED
+  CANCELLED
+}
+
+enum ReactionType {
+  LIKE
+  DISLIKE
+  LAUGH
+  HEART
+  FLAG
+}
+
+enum TimelineEventType {
+  ELECTION
+  SUMMIT
+  AGREEMENT
+  TRANSITION
+  POLICY
+  CONFLICT
+  DIPLOMATIC
+  ECONOMIC
+  SOCIAL
+  ENVIRONMENTAL
+}
